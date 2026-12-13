@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.SolidColor
@@ -19,6 +20,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
 import com.snowpaws.paint.MagicKind
 import com.snowpaws.paint.MagicTextures
@@ -104,38 +106,62 @@ fun ToolIcon(tool: Tool, tint: Brush, modifier: Modifier) {
     }
 }
 
-/** One item of the scrolling color column, drawn as the current tool (130 x 44 design units). */
+/** A faint edge so white and very light paints still show on the light shelf. */
+private val Edge = Navy.copy(alpha = 0.22f)
+
+private const val CRAYON_WAVE = "M12 22 C30 6 46 38 65 22 S100 6 118 22"
+private const val BRUSH_SWOOSH = "M5 25 C16 4 44 2 62 12 C80 22 100 20 126 5 C120 32 98 43 72 39 C50 35 32 29 16 39 C7 44 1 35 5 25 Z"
+
+/** Spray dots: denser in the middle, like a real spray (fixed, so they never jump around). */
+private val sprayDots: List<Triple<Float, Float, Float>> = run {
+    val r = java.util.Random(5)
+    val dots = ArrayList<Triple<Float, Float, Float>>()
+    while (dots.size < 230) {
+        val x = (65 + r.nextGaussian() * 24).toFloat()
+        val y = (22 + r.nextGaussian() * 7.5).toFloat()
+        if (x in 6f..124f && y in 4f..40f) dots.add(Triple(x, y, 1.0f + r.nextFloat() * 1.9f))
+    }
+    dots
+}
+
+/**
+ * One item of the scrolling color column (130 x 44 design units): a big sample of what the
+ * current tool paints, so the color itself is easy to see.
+ */
 @Composable
 fun ShelfItemArt(tool: Tool, fill: Brush, modifier: Modifier) {
     Canvas(modifier) {
         val k = size.width / 130f
         scale(k, k, pivot = Offset.Zero) {
             when (tool) {
-                Tool.BRUSH -> {
-                    shape("M4 22 Q14 9 36 13 L36 31 Q14 35 4 22 Z", fill)
-                    shape("M36 11 h20 v22 h-20 Z", SolidColor(Metal))
-                    shape("M56 14 L118 17 Q127 22 118 27 L56 30 Z", fill)
-                    drawLine(Color.White.copy(alpha = 0.55f), Offset(64f, 19f), Offset(110f, 20f), 3f, StrokeCap.Round)
+                Tool.BRUSH -> { // smooth, glossy swoosh
+                    val path = p(BRUSH_SWOOSH)
+                    drawPath(path, fill)
+                    drawPath(path, Edge, style = Stroke(1.4f, join = StrokeJoin.Round))
+                    drawPath(p("M18 20 C36 10 54 13 68 20 C84 27 100 24 114 15"), Color.White.copy(alpha = 0.45f),
+                        style = Stroke(3f, cap = StrokeCap.Round))
                 }
-                Tool.SPRAY -> {
-                    shape("M3 18 h11 v8 h-11 Z", SolidColor(Metal))
-                    shape("M14 11 h20 v22 h-20 Z", SolidColor(Metal))
-                    shape("M45 5 h70 a11 11 0 0 1 11 11 v12 a11 11 0 0 1 -11 11 h-70 a11 11 0 0 1 -11 -11 v-12 a11 11 0 0 1 11 -11 Z", fill)
-                    drawPath(p("M58 5 h42 v34 h-42 Z"), Color.White.copy(alpha = 0.5f))
-                    shape("M58 5 V39 M100 5 V39", null)
+                Tool.SPRAY -> { // cloud of dots
+                    for ((x, y, r) in sprayDots) {
+                        drawCircle(fill, r, Offset(x, y))
+                        drawCircle(Edge, r, Offset(x, y), style = Stroke(0.6f))
+                    }
                 }
-                Tool.BUCKET -> {
-                    shape("M26 6 H114 L108 40 H32 Z", SolidColor(Color(0xFFE4E9F2)))
-                    shape("M28 16 H112 L108 40 H32 Z", fill)
-                    shape("M24 3 h92 a4.5 4.5 0 0 1 0 9 h-92 a4.5 4.5 0 0 1 0 -9 Z", SolidColor(Metal))
-                    shape("M14 8 Q4 22 30 30", null, 2.5f)
+                Tool.BUCKET -> { // plain swatch
+                    val path = p("M14 6 h102 a6 6 0 0 1 6 6 v20 a6 6 0 0 1 -6 6 h-102 a6 6 0 0 1 -6 -6 v-20 a6 6 0 0 1 6 -6 Z")
+                    drawPath(path, fill)
+                    drawPath(path, Edge, style = Stroke(1.4f))
                 }
-                else -> { // crayon
-                    shape("M4 22 L24 9 L24 35 Z", fill)
-                    shape("M24 7 h102 v30 h-102 Z", fill)
-                    drawPath(p("M44 7 h62 v30 h-62 Z"), Color.White.copy(alpha = 0.5f))
-                    shape("M44 7 V37 M106 7 V37", null)
-                    drawPath(p("M54 16 H96 M54 28 H96"), Navy.copy(alpha = 0.45f), style = Stroke(1.5f))
+                else -> { // crayon: thick waxy wave with streaks
+                    val path = p(CRAYON_WAVE)
+                    drawPath(path, Edge, style = Stroke(27f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    drawPath(path, fill, style = Stroke(25f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    for ((i, dy) in listOf(-8f, -2f, 5f, 10f).withIndex()) {
+                        translate(0f, dy) {
+                            drawPath(path, Color.White.copy(alpha = 0.32f), style = Stroke(1.6f, cap = StrokeCap.Round,
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(7f + i * 2, 5f + i), i * 4f)))
+                        }
+                    }
                 }
             }
         }
