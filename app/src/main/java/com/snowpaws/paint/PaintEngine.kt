@@ -188,28 +188,24 @@ class PaintEngine(val art: LineArt) {
         }
     }
 
+    /** Stamps are stickers with their own colors; the selected paint does not change them. */
     private fun drawStamp(x: Float, y: Float) {
         val s = width * 2.4f + 40f * size / 1600f
-        val path: Path = Stamps.path(stamp, x, y, s)
-        val fill = fillPaint().apply { style = Paint.Style.FILL }
-        val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        val parts = Stamps.parts.getValue(stamp)
+        val k = s / 24f
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
-            color = 0xFF1E2A5A.toInt()
-            strokeWidth = 4f * size / 1600f
             strokeJoin = Paint.Join.ROUND
             strokeCap = Paint.Cap.ROUND
         }
-        val b = RectF()
-        path.computeBounds(b, true)
-        val bounds = Rect(b.left.toInt() - 8, b.top.toInt() - 8, b.right.toInt() + 8, b.bottom.toInt() + 8)
+        val bounds = Rect((x - s).toInt(), (y - s).toInt(), (x + s).toInt() + 1, (y + s).toInt() + 1)
         clipped(bounds) { c ->
-            if (stamp != StampShape.FLAKE) c.drawPath(path, fill)
-            if (stamp == StampShape.FLAKE) {
-                outline.strokeWidth = s * 0.12f
-                outline.shader = fill.shader
-                outline.color = fill.color
+            for (part in parts) {
+                val path = Stamps.path(part, x, y, s)
+                part.fill?.let { fill.color = it; c.drawPath(path, fill) }
+                part.stroke?.let { line.color = it; line.strokeWidth = part.width * k; c.drawPath(path, line) }
             }
-            c.drawPath(path, outline)
         }
     }
 
@@ -255,13 +251,12 @@ class PaintEngine(val art: LineArt) {
         magicShader?.let { if (magicKindLoaded == kind) return it }
         if (magicKindLoaded != kind || magicBitmap == null) {
             magicBitmap?.recycle()
-            // Half resolution keeps memory low; the shader scales it up smoothly.
-            val texSize = size / 2
-            magicBitmap = MagicTextures.create(kind, texSize, texSize, span = 240f)
+            // Full resolution so the small shapes stay crisp. A span of 520 design units gives
+            // shapes small and close enough that even an ear or a window shows the pattern.
+            magicBitmap = MagicTextures.create(kind, size, size, span = PATTERN_SPAN)
             magicKindLoaded = kind
         }
         val shader = BitmapShader(magicBitmap!!, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
-        shader.setLocalMatrix(Matrix().apply { setScale(2f, 2f) })
         magicShader = shader
         return shader
     }
@@ -300,6 +295,7 @@ class PaintEngine(val art: LineArt) {
 
     companion object {
         private const val MAX_UNDO = 25
+        private const val PATTERN_SPAN = 520f
         private const val MAX_UNDO_BYTES = 80L * 1024 * 1024
     }
 }

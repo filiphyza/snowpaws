@@ -55,7 +55,7 @@ private val swatchCache = HashMap<MagicKind, Brush>()
 /** The brush to fill a tool or shelf item with: the plain color, or a continuous magic texture. */
 fun brushFor(color: PaintColor): Brush {
     val magic = color.magic ?: return SolidColor(Color(color.color))
-    return swatchCache.getOrPut(magic) { TextureBrush(MagicTextures.create(magic, 390, 390, span = 100f), 130f) }
+    return swatchCache.getOrPut(magic) { TextureBrush(MagicTextures.create(magic, 390, 390, span = 160f), 130f) }
 }
 
 /** The big tool buttons in the right-hand panel (48 x 48 design units). */
@@ -158,14 +158,17 @@ fun EraserSizeArt(index: Int, modifier: Modifier) {
 }
 
 @Composable
-fun StampArt(stamp: StampShape, fill: Brush, modifier: Modifier) {
+fun StampArt(stamp: StampShape, modifier: Modifier) {
     Canvas(modifier) {
         val k = size.minDimension / 24f
         scale(k, k, pivot = Offset.Zero) {
-            val d = Stamps.data.getValue(stamp)
-            if (stamp == StampShape.FLAKE) {
-                drawPath(p(d), fill, style = Stroke(2.6f, cap = StrokeCap.Round))
-            } else shape(d, fill, 1.2f)
+            for (part in Stamps.parts.getValue(stamp)) {
+                val path = p(part.d)
+                part.fill?.let { drawPath(path, Color(it)) }
+                part.stroke?.let {
+                    drawPath(path, Color(it), style = Stroke(part.width, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
+            }
         }
     }
 }

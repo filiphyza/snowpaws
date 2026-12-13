@@ -33,7 +33,8 @@ object MagicTextures {
         val rng = Random(seed)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         val density = (span / 100f) * (span / 100f)
-        fun n(base: Int) = (base * density).toInt()
+        // Twice the shapes, packed closer, so small areas still show the pattern.
+        fun n(base: Int) = (base * density * 2f).toInt()
         val s = span
 
         when (kind) {
@@ -68,7 +69,7 @@ object MagicTextures {
                 radial(c, p, s, intArrayOf(0xFFFFF3B0.toInt(), 0xFFFFC93C.toInt(), 0xFFD98E0B.toInt()))
                 for ((x, y) in spread(rng, n(40), 5f, s)) {
                     p.color = listOf(0xFFFFFFFF, 0xFFFFF7CC, 0xFFE09A12)[rng.nextInt(3)].toInt()
-                    c.drawCircle(x, y, rng.range(0.5f, 1.5f), p)
+                    c.drawCircle(x, y, rng.range(0.8f, 1.8f), p)
                 }
                 p.color = 0xFFFFFFFF.toInt()
                 for ((x, y) in spread(rng, n(7), 22f, s)) c.drawPath(sparkle(x, y, rng.range(3f, 6f)), p)
@@ -77,7 +78,7 @@ object MagicTextures {
                 radial(c, p, s, intArrayOf(0xFFFFFFFF.toInt(), 0xFFD3DBEA.toInt(), 0xFF97A3BD.toInt()))
                 for ((x, y) in spread(rng, n(36), 5f, s)) {
                     p.color = if (rng.nextInt(3) == 0) 0xFF8A93A8.toInt() else 0xFFFFFFFF.toInt()
-                    c.drawCircle(x, y, rng.range(0.5f, 1.4f), p)
+                    c.drawCircle(x, y, rng.range(0.8f, 1.7f), p)
                 }
                 p.color = 0xFFFFFFFF.toInt()
                 for ((x, y) in spread(rng, n(7), 22f, s)) c.drawPath(sparkle(x, y, rng.range(3f, 6f)), p)
@@ -162,14 +163,30 @@ object MagicTextures {
         for ((x, y) in spread(rng, count, minD, s)) c.drawCircle(x, y, rng.range(r0, r1), p)
     }
 
-    private fun spread(rng: Random, count: Int, minD: Float, s: Float): List<Pair<Float, Float>> {
+    private fun spread(rng: Random, count: Int, minDBase: Float, s: Float): List<Pair<Float, Float>> {
+        val minD = minDBase * 0.7f
+        // Random points at least minD apart. A grid of minD-sized cells keeps each check to the
+        // 3 x 3 neighbouring cells, so even thousands of points are placed quickly.
         val pts = ArrayList<Pair<Float, Float>>()
+        val cells = (s / minD).toInt() + 1
+        val grid = HashMap<Int, MutableList<Pair<Float, Float>>>()
         var tries = 0
-        while (pts.size < count && tries < count * 200) {
+        while (pts.size < count && tries < count * 30) {
             tries++
             val x = rng.range(3f, s - 3f)
             val y = rng.range(3f, s - 3f)
-            if (pts.all { (a, b) -> (x - a) * (x - a) + (y - b) * (y - b) > minD * minD }) pts.add(x to y)
+            val cx = (x / minD).toInt()
+            val cy = (y / minD).toInt()
+            var free = true
+            loop@ for (gy in cy - 1..cy + 1) for (gx in cx - 1..cx + 1) {
+                val near = grid[gy * cells + gx] ?: continue
+                for ((a, b) in near) if ((x - a) * (x - a) + (y - b) * (y - b) <= minD * minD) { free = false; break@loop }
+            }
+            if (free) {
+                val p = x to y
+                pts.add(p)
+                grid.getOrPut(cy * cells + cx) { ArrayList() }.add(p)
+            }
         }
         return pts
     }

@@ -279,7 +279,7 @@ private fun ColorShelf(
                     }
                     is ShelfEntry.StampItem -> ShelfSlot(entry.stamp.label, entry.stamp == stamp, { onStamp(entry.stamp) }) {
                         Box(Modifier.size(124.dp, 42.dp), contentAlignment = Alignment.Center) {
-                            StampArt(entry.stamp, brushFor(color), Modifier.size(40.dp))
+                            StampArt(entry.stamp, Modifier.size(42.dp))
                         }
                     }
                     is ShelfEntry.EraserItem -> ShelfSlot(listOf("Small", "Medium", "Big")[entry.index] + " eraser", entry.index == sizeIndex, { onSize(entry.index) }) {
