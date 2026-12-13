@@ -34,6 +34,7 @@ class Sounds(context: Context) {
         Tool.BUCKET to pool.load(context, R.raw.sfx_bucket, 1),
         Tool.STAMP to pool.load(context, R.raw.sfx_stamp, 1),
     )
+    private val shutterId = pool.load(context, R.raw.sfx_shutter, 1)
 
     private val handler = Handler(Looper.getMainLooper())
     private var loopStream = 0
@@ -65,6 +66,11 @@ class Sounds(context: Context) {
                 handler.post(tick)
             }
         }
+    }
+
+    /** Camera click when a picture is saved to Photos. */
+    fun shutter() {
+        if (enabled) pool.play(shutterId, 1f, 1f, 1, 0, 1f)
     }
 
     /** The finger moved while painting. */

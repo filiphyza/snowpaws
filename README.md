@@ -7,6 +7,8 @@ A coloring app for kids (Android tablet, landscape).
 - **One touch colors one area:** the first touch picks an area, and the stroke stays inside it
   until the finger lifts, however far it slides. Two fingers zoom and pan; an accidental
   second touch keeps what was already painted.
+- **Save a photo:** the camera button (also offered when a picture is Done) saves the colored
+  picture to the tablet's Photos, in a "Snowpaws" album.
 - Soft painting sounds (swish, scratch, hiss, bloop, pop), with an on/off button.
 - **My pictures:** add your own coloring pages (black lines on white) from the tablet's photos.
   Long-press one to remove it.

@@ -1,6 +1,15 @@
 package com.snowpaws.ui
 
 import android.graphics.Bitmap
+import android.Manifest
+import android.content.pm.PackageManager
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.core.content.ContextCompat
+import com.snowpaws.data.PhotoSaver
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Paint as AndroidPaint
 import android.graphics.Rect
@@ -99,6 +108,29 @@ fun PaintScreen(picture: Picture, store: ArtworkStore, onExit: () -> Unit) {
     }
     sounds.enabled = soundOn
 
+    // ---- photo of the finished picture
+    val flash = remember { Animatable(0f) }
+    fun takePhoto() {
+        val e = engine ?: return
+        sounds.shutter()
+        scope.launch { flash.snapTo(1f); flash.animateTo(0f, tween(450)) }
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { PhotoSaver.save(context, composite(e, e.size), picture.name) }.getOrDefault(false)
+            }
+            Toast.makeText(context, if (ok) "Saved to Photos!" else "The picture could not be saved", Toast.LENGTH_SHORT).show()
+        }
+    }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) takePhoto()
+        else Toast.makeText(context, "Allow storage access to save pictures", Toast.LENGTH_LONG).show()
+    }
+    fun photo() {
+        if (PhotoSaver.needsPermission && ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        } else takePhoto()
+    }
+
     LaunchedEffect(picture.id) {
         val e = withContext(Dispatchers.Default) {
             val art = LineArt.load(context, picture, CANVAS_SIZE)
@@ -145,6 +177,9 @@ fun PaintScreen(picture: Picture, store: ArtworkStore, onExit: () -> Unit) {
                 RoundButton("Redo", enabled = e?.canRedo == true, onClick = { e?.redo(); view.invalidate(); version++ }) {
                     LineIcon(Icon.REDO, Navy, Modifier.size(30.dp))
                 }
+                RoundButton("Save a photo of the picture", onClick = ::photo) {
+                    LineIcon(Icon.CAMERA, Navy, Modifier.size(30.dp))
+                }
                 RoundButton(if (soundOn) "Sound is on" else "Sound is off", onClick = {
                     soundOn = !soundOn
                     settings.edit().putBoolean("sound", soundOn).apply()
@@ -176,6 +211,7 @@ fun PaintScreen(picture: Picture, store: ArtworkStore, onExit: () -> Unit) {
                         factory = { view.apply { onChanged = { version++ } } },
                         modifier = Modifier.fillMaxSize(),
                     )
+                    if (flash.value > 0f) Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = flash.value)))
                     if (engine == null) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Sky)
                     Box(
                         Modifier.align(Alignment.BottomStart).padding(16.dp).size(48.dp).clip(CircleShape).background(Color(0xFFF2F7FD))
@@ -206,14 +242,27 @@ fun PaintScreen(picture: Picture, store: ArtworkStore, onExit: () -> Unit) {
                 onYes = { celebrate = false; exit() },
                 onNo = { celebrate = false },
                 stars = true,
+                extra = {
+                    Row(
+                        Modifier.height(56.dp).chunky(28.dp, face = SkyPale).clip(RoundedCornerShape(28.dp))
+                            .clickable { photo() }.padding(horizontal = 24.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        LineIcon(Icon.CAMERA, Navy, Modifier.size(28.dp))
+                        Text("Save a photo", style = LabelStyle.copy(fontWeight = FontWeight.ExtraBold, fontSize = 20.sp))
+                    }
+                },
             )
         }
     }
 }
 
 /** Composite of white page + paint + outlines, for the gallery thumbnail. */
-private fun preview(e: PaintEngine): Bitmap {
-    val s = 420
+private fun preview(e: PaintEngine): Bitmap = composite(e, 420)
+
+/** White page + paint + outlines at [s] x [s] pixels. */
+private fun composite(e: PaintEngine, s: Int): Bitmap {
     val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
     val c = AndroidCanvas(bmp)
     c.drawColor(android.graphics.Color.WHITE)
@@ -380,7 +429,10 @@ private fun ToolsPanel(tool: Tool, tint: Brush, sizeIndex: Int, onTool: (Tool) -
 // ------------------------------------------------------------------ dialog
 
 @Composable
-private fun Dialog(title: String, yes: String, no: String, onYes: () -> Unit, onNo: () -> Unit, stars: Boolean = false) {
+private fun Dialog(
+    title: String, yes: String, no: String, onYes: () -> Unit, onNo: () -> Unit,
+    stars: Boolean = false, extra: (@Composable () -> Unit)? = null,
+) {
     Box(
         Modifier.fillMaxSize().background(Navy.copy(alpha = 0.45f)).clickable(onClick = onNo),
         contentAlignment = Alignment.Center,
@@ -396,6 +448,7 @@ private fun Dialog(title: String, yes: String, no: String, onYes: () -> Unit, on
                 LineIcon(Icon.STAR, Navy, Modifier.size(56.dp), 1.4f, fill = Color(0xFF7FC8F8))
             }
             Text(title, style = TitleStyle.copy(fontSize = 34.sp))
+            extra?.invoke()
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(
                     Modifier.height(64.dp).chunky(32.dp, face = Color.White).border(3.dp, Shadow, RoundedCornerShape(32.dp))

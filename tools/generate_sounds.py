@@ -126,7 +126,19 @@ def stamp():
     return norm(out, 0.6)
 
 
+def shutter():
+    # Camera click: two short noise clicks.
+    out = np.zeros(secs(0.25))
+    for start, amp in [(0.0, 1.0), (0.09, 0.7)]:
+        n = secs(0.035)
+        t = np.arange(n) / RATE
+        click = highpass(rng.standard_normal(n), 0.3) * np.exp(-t * 120)
+        s = secs(start)
+        out[s:s + n] += amp * click
+    return norm(out, 0.6)
+
+
 if __name__ == "__main__":
     for name, fn in [("brush", brush), ("crayon", crayon), ("spray", spray), ("eraser", eraser),
-                     ("bucket", bucket), ("stamp", stamp)]:
+                     ("bucket", bucket), ("stamp", stamp), ("shutter", shutter)]:
         write(f"sfx_{name}", fn())
