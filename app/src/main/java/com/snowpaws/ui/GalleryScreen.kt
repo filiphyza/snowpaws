@@ -4,7 +4,9 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.snowpaws.data.ArtworkStore
+import com.snowpaws.data.MyPictures
 import com.snowpaws.data.Picture
 import com.snowpaws.paint.LineArt
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +62,7 @@ private val categories = listOf(
     Category("kittens", "Kittens", Color(0xFFE8457A)),
     Category("winter", "Winter fun", Color(0xFF1E9E9E)),
     Category("magic", "Magic patterns", Color(0xFF8B6CF0)),
+    Category(MyPictures.CATEGORY, "My pictures", Color(0xFFE8457A)),
 )
 
 private val tints = listOf(0xFFDDEFFF, 0xFFFFE4EC, 0xFFE6E4FF, 0xFFFFF1CC, 0xFFDDF5F2, 0xFFEEE6FF).map { Color(it) }
@@ -72,8 +76,11 @@ fun GalleryScreen(
     onCategory: (String) -> Unit,
     gridState: LazyGridState,
     onOpen: (Picture) -> Unit,
+    onAdd: () -> Unit,
+    onDelete: (Picture) -> Unit,
 ) {
     val shown = if (category == "all") pictures else pictures.filter { it.category == category }
+    var toDelete by remember { mutableStateOf<Picture?>(null) }
 
     Column(Modifier.fillMaxSize().background(Ice).padding(horizontal = 40.dp, vertical = 24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -110,15 +117,69 @@ fun GalleryScreen(
             modifier = Modifier.fillMaxSize(),
             state = gridState,
         ) {
+            if (category == MyPictures.CATEGORY) item(key = "add") { AddCard(onAdd) }
             items(shown, key = { it.id }) { pic ->
-                PictureCard(pic, store, tints[pictures.indexOf(pic) % tints.size], refreshKey) { onOpen(pic) }
+                PictureCard(
+                    pic, store, tints[pictures.indexOf(pic) % tints.size], refreshKey,
+                    onLongClick = if (MyPictures.isMine(pic)) ({ toDelete = pic }) else null,
+                ) { onOpen(pic) }
+            }
+        }
+    }
+    toDelete?.let { pic ->
+        Box(
+            Modifier.fillMaxSize().background(Navy.copy(alpha = 0.45f)).clickable { toDelete = null },
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                Modifier.width(520.dp).chunky(36.dp, depth = 8.dp).clickable(enabled = false) {}.padding(36.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(22.dp),
+            ) {
+                Text("Remove ${pic.name}?", style = TitleStyle.copy(fontSize = 30.sp))
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Box(
+                        Modifier.height(64.dp).chunky(32.dp, face = Color.White).clip(RoundedCornerShape(32.dp))
+                            .clickable { toDelete = null }.padding(horizontal = 26.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("Keep it", style = LabelStyle.copy(fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)) }
+                    Box(
+                        Modifier.height(64.dp).chunky(32.dp, face = Berry, shadow = Berry.copy(alpha = 0.45f)).clip(RoundedCornerShape(32.dp))
+                            .clickable { onDelete(pic); toDelete = null }.padding(horizontal = 26.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("Remove", style = LabelStyle.copy(color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)) }
+                }
             }
         }
     }
 }
 
+/** First card in "My pictures": adds a coloring page from the tablet's photos. */
 @Composable
-private fun PictureCard(pic: Picture, store: ArtworkStore, tint: Color, refreshKey: Int, onClick: () -> Unit) {
+private fun AddCard(onClick: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .chunky(30.dp, depth = 8.dp)
+            .clip(RoundedCornerShape(30.dp))
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = "Add a picture from photos" },
+    ) {
+        Box(Modifier.fillMaxWidth().height(210.dp).background(Color(0xFFFFE4EC)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(110.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+                LineIcon(Icon.PLUS, Color(0xFFE8457A), Modifier.size(64.dp), 3.2f)
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Add a picture", style = CardTitleStyle, modifier = Modifier.weight(1f), maxLines = 1)
+            LineIcon(Icon.PICTURE, Muted, Modifier.size(26.dp))
+        }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalFoundationApi::class)
+private fun PictureCard(pic: Picture, store: ArtworkStore, tint: Color, refreshKey: Int, onLongClick: (() -> Unit)?, onClick: () -> Unit) {
     val context = LocalContext.current
     val thumb: Bitmap? by produceState<Bitmap?>(null, pic.id, refreshKey) {
         value = withContext(Dispatchers.IO) {
@@ -131,7 +192,7 @@ private fun PictureCard(pic: Picture, store: ArtworkStore, tint: Color, refreshK
             .fillMaxWidth()
             .chunky(30.dp, depth = 8.dp)
             .clip(RoundedCornerShape(30.dp))
-            .clickable(onClick = onClick)
+            .combinedClickable(onLongClick = onLongClick, onClick = onClick)
             .semantics { contentDescription = pic.name },
     ) {
         Box(Modifier.fillMaxWidth().height(210.dp).background(tint), contentAlignment = Alignment.Center) {

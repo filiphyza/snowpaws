@@ -130,7 +130,9 @@ class LineArt private constructor(
                 svg.setDocumentHeight("100%")
                 svg.renderToCanvas(canvas, RectF(0f, 0f, size.toFloat(), size.toFloat()))
             } else {
-                val src = context.assets.open(picture.file).use { BitmapFactory.decodeStream(it) }
+                // Asset path, or an absolute path for pictures added from the tablet's photos.
+                val src = if (picture.file.startsWith("/")) BitmapFactory.decodeFile(picture.file)
+                else context.assets.open(picture.file).use { BitmapFactory.decodeStream(it) }
                 val scale = min(size.toFloat() / src.width, size.toFloat() / src.height)
                 val w = src.width * scale
                 val h = src.height * scale

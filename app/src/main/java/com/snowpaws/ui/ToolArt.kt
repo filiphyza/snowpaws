@@ -146,8 +146,8 @@ fun ShelfItemArt(tool: Tool, fill: Brush, modifier: Modifier) {
 fun EraserSizeArt(index: Int, modifier: Modifier) {
     Canvas(modifier) {
         val k = size.width / 130f
-        val w = listOf(44f, 70f, 100f)[index]
-        val h = listOf(16f, 24f, 34f)[index]
+        val w = listOf(36f, 58f, 84f, 116f)[index]
+        val h = listOf(12f, 19f, 28f, 40f)[index]
         val x = (130f - w) / 2f
         val y = (44f - h) / 2f
         scale(k, k, pivot = Offset.Zero) {

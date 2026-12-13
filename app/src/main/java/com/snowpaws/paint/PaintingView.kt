@@ -16,14 +16,17 @@ import kotlin.math.min
 /**
  * Shows the picture and turns touches into paint.
  *
- * One finger paints (locked to the area it first touched). Two fingers zoom and pan; if the
- * second finger arrives mid-stroke, that stroke is cancelled so pinching never leaves marks.
+ * One finger paints (locked to the area it first touched). Two fingers zoom and pan; if a
+ * second finger (or a palm) arrives mid-stroke, the stroke so far is kept and painting stops.
  */
 @SuppressLint("ClickableViewAccessibility")
 class PaintingView(context: Context) : View(context) {
 
     var engine: PaintEngine? = null
         set(value) { field = value; resetZoom(); invalidate() }
+
+    /** Painting sounds; null for silence. */
+    var sounds: Sounds? = null
 
     /** Called after every change to the painting (to refresh undo/redo buttons, autosave...). */
     var onChanged: () -> Unit = {}
@@ -33,7 +36,6 @@ class PaintingView(context: Context) : View(context) {
     private val view = Matrix()
     private val inverse = Matrix()
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-    private val glowPaint = Paint(Paint.FILTER_BITMAP_FLAG).apply { color = Color.argb(46, 79, 168, 240) }
     private val pageRect = RectF()
     private val whitePaint = Paint().apply { color = Color.WHITE }
     private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(201, 221, 242); style = Paint.Style.STROKE }
@@ -79,10 +81,6 @@ class PaintingView(context: Context) : View(context) {
         pageRect.set(0f, 0f, e.size.toFloat(), e.size.toFloat())
         canvas.drawRect(pageRect, whitePaint)
         canvas.drawBitmap(e.paintLayer, 0f, 0f, bitmapPaint)
-        e.activeMask?.let { m ->
-            // Soft blue glow over the area the finger is locked to.
-            canvas.drawBitmap(m.bitmap, m.rect.left.toFloat(), m.rect.top.toFloat(), glowPaint)
-        }
         canvas.drawBitmap(e.art.lineLayer, 0f, 0f, bitmapPaint)
         // A faint edge shows where the page ends; touches outside it paint nothing.
         edgePaint.strokeWidth = 4f / FloatArray(9).also { view.getValues(it) }[Matrix.MSCALE_X]
@@ -104,14 +102,14 @@ class PaintingView(context: Context) : View(context) {
                 pinching = false
                 val p = toPage(ev.x, ev.y)
                 painting = e.begin(p[0], p[1])
+                if (painting) sounds?.start(e.tool)
+                if (painting && !e.isContinuous) finishStroke(e) // bucket and stamps are one tap
                 invalidate()
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
                 if (ev.pointerCount == 2) {
-                    if (painting) {
-                        e.cancel()
-                        painting = false
-                    }
+                    // Keep what was painted before the extra touch.
+                    if (painting) finishStroke(e)
                     pinching = true
                     pinchStartDist = dist(ev)
                     pinchStartMid = mid(ev)
@@ -137,26 +135,29 @@ class PaintingView(context: Context) : View(context) {
                     }
                     val p = toPage(ev.x, ev.y)
                     e.move(p[0], p[1])
+                    sounds?.moved()
                     invalidate()
                 }
             }
             MotionEvent.ACTION_UP -> {
-                if (painting) {
-                    e.end()
-                    painting = false
-                    onChanged()
-                }
+                if (painting) finishStroke(e)
                 pinching = false
                 invalidate()
             }
             MotionEvent.ACTION_CANCEL -> {
-                if (painting) e.cancel()
-                painting = false
+                if (painting) finishStroke(e)
                 pinching = false
                 invalidate()
             }
         }
         return true
+    }
+
+    private fun finishStroke(e: PaintEngine) {
+        e.end()
+        painting = false
+        sounds?.stop()
+        onChanged()
     }
 
     private fun dist(ev: MotionEvent) = hypot(ev.getX(0) - ev.getX(1), ev.getY(0) - ev.getY(1))

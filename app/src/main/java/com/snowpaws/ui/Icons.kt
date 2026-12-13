@@ -22,6 +22,9 @@ object Icon {
     const val PICTURE = "M6 4 H18 A3 3 0 0 1 21 7 V17 A3 3 0 0 1 18 20 H6 A3 3 0 0 1 3 17 V7 A3 3 0 0 1 6 4 Z M21 16 L16 11 L6 20"
     const val STAR = "M12 3 L14.2 9 L20.5 9.2 L15.6 13.1 L17.3 19.3 L12 15.7 L6.7 19.3 L8.4 13.1 L3.5 9.2 L9.8 9 Z"
     const val CHEVRON_DOWN = "M6 9 L12 15 L18 9"
+    const val SOUND_ON = "M4 9 H8 L13 5 V19 L8 15 H4 Z M16.5 9 A4 4 0 0 1 16.5 15 M19 6.5 A7.5 7.5 0 0 1 19 17.5"
+    const val SOUND_OFF = "M4 9 H8 L13 5 V19 L8 15 H4 Z M16 9.5 L21 14.5 M21 9.5 L16 14.5"
+    const val PLUS = "M12 5 V19 M5 12 H19"
     const val ZOOM_RESET = "M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15"
 }
 

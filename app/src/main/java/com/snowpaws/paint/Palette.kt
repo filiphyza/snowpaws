@@ -50,6 +50,9 @@ object Palette {
 
     fun byId(id: String): PaintColor = all.firstOrNull { it.id == id } ?: plain[16]
 
-    /** Line widths in canvas pixels for a 1600px canvas: thin, medium, thick. */
-    val sizes = floatArrayOf(18f, 36f, 64f)
+    /** Line widths in canvas pixels for a 1600px canvas: thin, medium, thick, huge. */
+    val sizes = floatArrayOf(18f, 36f, 64f, 110f)
+
+    /** Starts on thick: big strokes fill areas quickly. */
+    const val DEFAULT_SIZE = 2
 }

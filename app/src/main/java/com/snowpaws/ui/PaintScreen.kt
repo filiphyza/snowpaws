@@ -68,6 +68,7 @@ import com.snowpaws.paint.PaintColor
 import com.snowpaws.paint.PaintEngine
 import com.snowpaws.paint.PaintingView
 import com.snowpaws.paint.Palette
+import com.snowpaws.paint.Sounds
 import com.snowpaws.paint.StampShape
 import com.snowpaws.paint.Tool
 import kotlinx.coroutines.Dispatchers
@@ -83,12 +84,20 @@ fun PaintScreen(picture: Picture, store: ArtworkStore, onExit: () -> Unit) {
     var engine by remember { mutableStateOf<PaintEngine?>(null) }
     var tool by remember { mutableStateOf(Tool.CRAYON) }
     var color by remember { mutableStateOf(Palette.byId("m-frost")) }
-    var sizeIndex by remember { mutableIntStateOf(1) }
+    var sizeIndex by remember { mutableIntStateOf(Palette.DEFAULT_SIZE) }
     var stamp by remember { mutableStateOf(StampShape.STAR) }
     var version by remember { mutableIntStateOf(0) } // bumps after each change, refreshes undo/redo
     var confirmClear by remember { mutableStateOf(false) }
     var celebrate by remember { mutableStateOf(false) }
     val view = remember { PaintingView(context) }
+    val settings = remember { context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE) }
+    var soundOn by remember { mutableStateOf(settings.getBoolean("sound", true)) }
+    val sounds = remember { Sounds(context) }
+    DisposableEffect(Unit) {
+        view.sounds = sounds
+        onDispose { view.sounds = null; sounds.release() }
+    }
+    sounds.enabled = soundOn
 
     LaunchedEffect(picture.id) {
         val e = withContext(Dispatchers.Default) {
@@ -135,6 +144,12 @@ fun PaintScreen(picture: Picture, store: ArtworkStore, onExit: () -> Unit) {
                 }
                 RoundButton("Redo", enabled = e?.canRedo == true, onClick = { e?.redo(); view.invalidate(); version++ }) {
                     LineIcon(Icon.REDO, Navy, Modifier.size(30.dp))
+                }
+                RoundButton(if (soundOn) "Sound is on" else "Sound is off", onClick = {
+                    soundOn = !soundOn
+                    settings.edit().putBoolean("sound", soundOn).apply()
+                }) {
+                    LineIcon(if (soundOn) Icon.SOUND_ON else Icon.SOUND_OFF, if (soundOn) Navy else Muted, Modifier.size(30.dp))
                 }
                 RoundButton("Start over", onClick = { confirmClear = true }) { LineIcon(Icon.TRASH, Muted, Modifier.size(28.dp), 2.4f) }
                 Row(
@@ -247,7 +262,7 @@ private fun ColorShelf(
     val entries: List<ShelfEntry> = remember(tool) {
         when (tool) {
             Tool.STAMP -> StampShape.entries.map { ShelfEntry.StampItem(it) }
-            Tool.ERASER -> (0..2).map { ShelfEntry.EraserItem(it) }
+            Tool.ERASER -> Palette.sizes.indices.map { ShelfEntry.EraserItem(it) }
             else -> listOf<ShelfEntry>(ShelfEntry.Header("Magic")) +
                 Palette.magic.map { ShelfEntry.ColorItem(it) } +
                 ShelfEntry.Header("Colors") +
@@ -282,7 +297,7 @@ private fun ColorShelf(
                             StampArt(entry.stamp, Modifier.size(42.dp))
                         }
                     }
-                    is ShelfEntry.EraserItem -> ShelfSlot(listOf("Small", "Medium", "Big")[entry.index] + " eraser", entry.index == sizeIndex, { onSize(entry.index) }) {
+                    is ShelfEntry.EraserItem -> ShelfSlot(listOf("Small", "Medium", "Big", "Huge")[entry.index] + " eraser", entry.index == sizeIndex, { onSize(entry.index) }) {
                         EraserSizeArt(entry.index, Modifier.size(124.dp, 42.dp))
                     }
                 }
@@ -336,7 +351,7 @@ private fun ToolsPanel(tool: Tool, tint: Brush, sizeIndex: Int, onTool: (Tool) -
             val on = t == tool
             Box(
                 Modifier
-                    .size(78.dp, 72.dp)
+                    .size(78.dp, 64.dp)
                     .clip(RoundedCornerShape(22.dp))
                     .background(if (on) SkyPale else Color.Transparent)
                     .border(3.dp, if (on) Sky else Color.Transparent, RoundedCornerShape(22.dp))
@@ -344,18 +359,18 @@ private fun ToolsPanel(tool: Tool, tint: Brush, sizeIndex: Int, onTool: (Tool) -
                     .semantics { contentDescription = t.label; selected = on; role = Role.Button },
                 contentAlignment = Alignment.Center,
             ) {
-                ToolIcon(t, if (t == Tool.ERASER) SolidColor(Color.White) else tint, Modifier.size(if (on) 56.dp else 52.dp))
+                ToolIcon(t, if (t == Tool.ERASER) SolidColor(Color.White) else tint, Modifier.size(if (on) 52.dp else 48.dp))
             }
         }
         Box(Modifier.padding(vertical = 4.dp).size(56.dp, 3.dp).background(Color(0xFFE2ECF8)))
-        listOf(10.dp, 18.dp, 28.dp).forEachIndexed { i, d ->
+        listOf(8.dp, 14.dp, 22.dp, 32.dp).forEachIndexed { i, d ->
             Box(
                 Modifier
-                    .size(58.dp, 48.dp)
+                    .size(58.dp, 44.dp)
                     .clip(RoundedCornerShape(24.dp))
                     .border(3.dp, if (i == sizeIndex) Sky else Color.Transparent, RoundedCornerShape(24.dp))
                     .clickable { onSize(i) }
-                    .semantics { contentDescription = listOf("Thin", "Medium", "Thick")[i] + " line"; selected = i == sizeIndex },
+                    .semantics { contentDescription = listOf("Thin", "Medium", "Thick", "Huge")[i] + " line"; selected = i == sizeIndex },
                 contentAlignment = Alignment.Center,
             ) { Box(Modifier.size(d).clip(CircleShape).background(Navy)) }
         }

@@ -33,7 +33,7 @@ class PaintEngine(val art: LineArt) {
     var tool = Tool.CRAYON
     var color: PaintColor = Palette.byId("m-frost")
         set(value) { field = value; magicShader = null }
-    var sizeIndex = 1
+    var sizeIndex = Palette.DEFAULT_SIZE
     var stamp = StampShape.STAR
 
     /** The area being painted by the current touch, or null between touches. */
@@ -55,6 +55,9 @@ class PaintEngine(val art: LineArt) {
     private val redo = ArrayDeque<Snapshot>()
     private var pending: Snapshot? = null
     private var changedThisStroke = false
+
+    /** False for tools that act once per tap (bucket, stamps). */
+    val isContinuous get() = tool != Tool.BUCKET && tool != Tool.STAMP
 
     val canUndo get() = undo.isNotEmpty()
     val canRedo get() = redo.isNotEmpty()
@@ -190,7 +193,7 @@ class PaintEngine(val art: LineArt) {
 
     /** Stamps are stickers with their own colors; the selected paint does not change them. */
     private fun drawStamp(x: Float, y: Float) {
-        val s = width * 2.4f + 40f * size / 1600f
+        val s = width * 1.6f + 70f * size / 1600f
         val parts = Stamps.parts.getValue(stamp)
         val k = s / 24f
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
