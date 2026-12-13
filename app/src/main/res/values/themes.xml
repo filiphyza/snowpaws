@@ -1,0 +1,11 @@
+<resources>
+    <style name="Theme.Snowpaws" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ice</item>
+        <item name="android:statusBarColor">@color/ice</item>
+        <item name="android:navigationBarColor">@color/ice</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <color name="ice">#E8F4FF</color>
+    <color name="navy">#1E2A5A</color>
+    <color name="pink">#FF8FB1</color>
+</resources>

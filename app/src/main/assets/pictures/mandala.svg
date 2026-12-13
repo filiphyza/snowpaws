@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="1000" height="1000">
+<g fill="#fff" stroke="#1E2A5A" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<circle cx="150" cy="150" r="130"/>
+<circle cx="150" cy="150" r="104"/>
+<path d="M150 150 Q182 96 150 30 Q118 96 150 150 Z"/>
+<path d="M150 150 Q182 96 150 30 Q118 96 150 150 Z" transform="rotate(60 150 150)"/>
+<path d="M150 150 Q182 96 150 30 Q118 96 150 150 Z" transform="rotate(120 150 150)"/>
+<path d="M150 150 Q182 96 150 30 Q118 96 150 150 Z" transform="rotate(180 150 150)"/>
+<path d="M150 150 Q182 96 150 30 Q118 96 150 150 Z" transform="rotate(240 150 150)"/>
+<path d="M150 150 Q182 96 150 30 Q118 96 150 150 Z" transform="rotate(300 150 150)"/>
+<path d="M150 150 Q170 112 150 70 Q130 112 150 150 Z" transform="rotate(30 150 150)"/>
+<path d="M150 150 Q170 112 150 70 Q130 112 150 150 Z" transform="rotate(90 150 150)"/>
+<path d="M150 150 Q170 112 150 70 Q130 112 150 150 Z" transform="rotate(150 150 150)"/>
+<path d="M150 150 Q170 112 150 70 Q130 112 150 150 Z" transform="rotate(210 150 150)"/>
+<path d="M150 150 Q170 112 150 70 Q130 112 150 150 Z" transform="rotate(270 150 150)"/>
+<path d="M150 150 Q170 112 150 70 Q130 112 150 150 Z" transform="rotate(330 150 150)"/>
+<circle cx="150" cy="150" r="30"/>
+<circle cx="150" cy="150" r="12"/>
+<circle cx="150" cy="58" r="8"/>
+<circle cx="150" cy="58" r="8" transform="rotate(60 150 150)"/>
+<circle cx="150" cy="58" r="8" transform="rotate(120 150 150)"/>
+<circle cx="150" cy="58" r="8" transform="rotate(180 150 150)"/>
+<circle cx="150" cy="58" r="8" transform="rotate(240 150 150)"/>
+<circle cx="150" cy="58" r="8" transform="rotate(300 150 150)"/>
+</g>
+</svg>

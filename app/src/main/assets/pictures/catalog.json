@@ -1,0 +1,100 @@
+{
+ "pictures": [
+  {
+   "id": "princess",
+   "name": "Snow Princess",
+   "category": "princess",
+   "level": 2,
+   "file": "pictures/princess.svg",
+   "isNew": false
+  },
+  {
+   "id": "kitten",
+   "name": "Playful Kitten",
+   "category": "kittens",
+   "level": 1,
+   "file": "pictures/kitten.svg",
+   "isNew": false
+  },
+  {
+   "id": "castle",
+   "name": "Ice Castle",
+   "category": "princess",
+   "level": 2,
+   "file": "pictures/castle.svg",
+   "isNew": false
+  },
+  {
+   "id": "winterkitten",
+   "name": "Cosy Kitty",
+   "category": "kittens",
+   "level": 2,
+   "file": "pictures/winterkitten.svg",
+   "isNew": false
+  },
+  {
+   "id": "snowman",
+   "name": "Snowman & Kitty",
+   "category": "winter",
+   "level": 2,
+   "file": "pictures/snowman.svg",
+   "isNew": false
+  },
+  {
+   "id": "mandala",
+   "name": "Snowflake Magic",
+   "category": "magic",
+   "level": 1,
+   "file": "pictures/mandala.svg",
+   "isNew": false
+  },
+  {
+   "id": "friends",
+   "name": "Princess & Kitty",
+   "category": "princess",
+   "level": 3,
+   "file": "pictures/friends.svg",
+   "isNew": true
+  },
+  {
+   "id": "cottage",
+   "name": "Winter Cottage",
+   "category": "winter",
+   "level": 3,
+   "file": "pictures/cottage.svg",
+   "isNew": true
+  },
+  {
+   "id": "sleigh",
+   "name": "Sleigh Ride",
+   "category": "kittens",
+   "level": 3,
+   "file": "pictures/sleigh.svg",
+   "isNew": true
+  },
+  {
+   "id": "skating",
+   "name": "Kitty on Ice",
+   "category": "kittens",
+   "level": 3,
+   "file": "pictures/skating.svg",
+   "isNew": true
+  },
+  {
+   "id": "present",
+   "name": "Kitten's Present",
+   "category": "kittens",
+   "level": 3,
+   "file": "pictures/present.svg",
+   "isNew": true
+  },
+  {
+   "id": "hugs",
+   "name": "Princess Hugs Kitty",
+   "category": "princess",
+   "level": 3,
+   "file": "pictures/hugs.svg",
+   "isNew": true
+  }
+ ]
+}
