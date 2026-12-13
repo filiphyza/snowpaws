@@ -116,10 +116,13 @@ private const val BRUSH_SWOOSH = "M5 25 C16 4 44 2 62 12 C80 22 100 20 126 5 C12
 private val sprayDots: List<Triple<Float, Float, Float>> = run {
     val r = java.util.Random(5)
     val dots = ArrayList<Triple<Float, Float, Float>>()
-    while (dots.size < 230) {
-        val x = (65 + r.nextGaussian() * 24).toFloat()
-        val y = (22 + r.nextGaussian() * 7.5).toFloat()
-        if (x in 6f..124f && y in 4f..40f) dots.add(Triple(x, y, 1.0f + r.nextFloat() * 1.9f))
+    while (dots.size < 650) {
+        val x = (65 + r.nextGaussian() * 23).toFloat()
+        val y = (22 + r.nextGaussian() * 7).toFloat()
+        val far = ((x - 65) / 23f).let { it * it } + ((y - 22) / 7f).let { it * it }
+        // fine mist: small dots, a bit bigger towards the middle
+        val radius = (0.45f + r.nextFloat() * 1.0f) * (if (far < 1f) 1.25f else 0.85f)
+        if (x in 4f..126f && y in 3f..41f) dots.add(Triple(x, y, radius))
     }
     dots
 }
@@ -141,11 +144,14 @@ fun ShelfItemArt(tool: Tool, fill: Brush, modifier: Modifier) {
                     drawPath(p("M18 20 C36 10 54 13 68 20 C84 27 100 24 114 15"), Color.White.copy(alpha = 0.45f),
                         style = Stroke(3f, cap = StrokeCap.Round))
                 }
-                Tool.SPRAY -> { // cloud of dots
-                    for ((x, y, r) in sprayDots) {
-                        drawCircle(fill, r, Offset(x, y))
-                        drawCircle(Edge, r, Offset(x, y), style = Stroke(0.6f))
+                Tool.SPRAY -> { // misty core under a cloud of fine dots
+                    drawOval(Navy.copy(alpha = 0.05f), Offset(22f, 9f), Size(86f, 26f)) // keeps white visible
+                    for (i in 0 until 7) { // stacked faint ovals fade softly towards the edge
+                        val w = 92f - i * 9f
+                        val h = 27f - i * 2.6f
+                        drawOval(fill, Offset(65f - w / 2, 22f - h / 2), Size(w, h), alpha = 0.12f)
                     }
+                    for ((x, y, r) in sprayDots) drawCircle(fill, r, Offset(x, y))
                 }
                 Tool.BUCKET -> { // plain swatch
                     val path = p("M14 6 h102 a6 6 0 0 1 6 6 v20 a6 6 0 0 1 -6 6 h-102 a6 6 0 0 1 -6 -6 v-20 a6 6 0 0 1 6 -6 Z")
